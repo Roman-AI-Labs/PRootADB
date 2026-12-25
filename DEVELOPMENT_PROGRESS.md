@@ -45,7 +45,7 @@ Observed environment:
 | 10 | Machine-readable output (`--json`, stable envelope, error codes, exit codes, stderr separation) | ✅ Completed & tested |
 | 11 | Automatic recovery (port changes, stale records, server restart, backoff, bounded retries) | ✅ Implemented & tested; real port-change (manual re-entry) observed; mDNS fallback unit-tested only |
 | 12 | Security (no bypass, no secret storage/logging, loopback-only, no shell, confirmation, path safety) | ✅ Implemented & tested |
-| 13 | Automated testing | ✅ 294 tests (291 pass, 3 opt-in real-device skipped by default); real-device run 3/3 pass |
+| 13 | Automated testing | ✅ 296 tests (293 pass, 3 opt-in real-device skipped by default); real-device run 3/3 pass; GitHub Actions CI passing on Python 3.10–3.13 |
 | 14 | Documentation (README, AGENTS.md, examples, progress) | ✅ Completed |
 | 15 | Release validation | ✅ Completed with explicit NOT VERIFIED items below |
 
@@ -80,7 +80,7 @@ Date: 2026-12-25. Commands run from `/root/opencode/prootadb`.
 python3 -m unittest discover -s tests -v
 ```
 
-**Result: 294 tests run — 291 passed, 3 skipped, 0 failed (36.6s).**
+**Result: 296 tests run — 293 passed, 3 skipped, 0 failed.** (Counts are from the final local run after the `apksigner` parser fix; the earlier pre-fix run was 294 tests — 291 passed, 3 skipped.)
 
 The 3 skipped tests are the opt-in real-device tests (skipped unless `PROOTADB_REAL_DEVICE=1`).
 
@@ -94,13 +94,13 @@ The 3 skipped tests are the opt-in real-device tests (skipped unless `PROOTADB_R
 | `test_devices` | 16 | 16 | 0 | 0 |
 | `test_diagnostics` | 17 | 17 | 0 | 0 |
 | `test_environment` | 24 | 24 | 0 | 0 |
-| `test_inspect` | 12 | 12 | 0 | 0 |
+| `test_inspect` | 14 | 14 | 0 | 0 |
 | `test_install` | 58 | 58 | 0 | 0 |
 | `test_installer_script` | 8 | 8 | 0 | 0 |
 | `test_pairing` | 25 | 25 | 0 | 0 |
 | `test_real_device` | 3 | 0 | 3 | 0 |
 | `test_security` | 14 | 14 | 0 | 0 |
-| **Total** | **294** | **291** | **3** | **0** |
+| **Total** | **296** | **293** | **3** | **0** |
 
 ### 2. Real-device integration tests (opt-in)
 
@@ -111,7 +111,7 @@ PROOTADB_REAL_PACKAGE=com.example.prootadb.demo \
 python3 -m unittest tests.test_real_device -v
 ```
 
-**Result: 3 tests run — 3 passed, 0 failed, 0 skipped (47.5s)** on Samsung SM-S901W (Android 16) over wireless debugging (`192.168.1.77:36495`):
+**Result: 3 tests run — 3 passed, 0 failed, 0 skipped (47.5s)** on Samsung SM-S901W (Android 16) over wireless debugging (`192.168.1.77:36495`). Note: after the final `apksigner` parser fix, the phone's Wireless debugging began rotating its connection port and dropping to `offline` immediately after connect (`43157`, `33639`), so the real-device suite could not be repeated at the very end; the parser fix was verified on GitHub CI against build-tools 37.0.0 instead. Real-device checks performed:
 
 - `test_doctor_and_devices` — doctor JSON valid, ADB found, status ok/degraded, ≥1 authorized device.
 - `test_inspect_fixture_apk` — real aapt2 + apksigner metadata for the fixture APK.
@@ -154,6 +154,10 @@ Covered in `test_installer_script` (8 tests, all passed): clean install in a san
 - Logs crash-buffer merge logic simplified; crash buffer now consulted only when the app is not running (avoids stale crash noise for running apps).
 - Multiline/flavored `include` parsing in `settings.gradle(.kts)` fixed; variant fallback removed so a missing requested variant is never silently replaced by another variant.
 - Real-device test initially failed because the fixture APK was broken (wrong Java package) — fixed the fixture, and the failure validated runtime verification and crash-buffer logs.
+- First GitHub Actions run: the Python 3.9 job failed in `actions/setup-python` (could not provision 3.9) → supported floor raised to Python 3.10+ and the CI matrix set to 3.10–3.13.
+- Next GitHub Actions runs: tests failed on all Python versions in `test_inspect_real_fixture_with_real_tools` because build-tools 37.0.0 `apksigner` prints signers as `V3.0 Signer: certificate DN: …` (new format) and its JDK restricted-method `WARNING` lines were treated as errors → parser updated to support both signer formats and separate warnings from errors; two regression tests added.
+- Sandbox uninstaller test removed the real `/usr/local/bin/prootadb` launcher once it was installed (uninstaller fallback scanned system paths even with `PROOTADB_BIN_DIR`/`PROOTADB_INSTALL_DIR` set) → fallback search restricted to explicit dirs when custom dirs are set; launcher reinstalled and tests re-run.
+- Diagnostic CI branch `ci-logs` (used to capture runner output without log access) was deleted after the fix; the workflow was restored to strict mode with no write permissions.
 
 ---
 
@@ -182,7 +186,7 @@ Covered in `test_installer_script` (8 tests, all passed): clean install in a san
 | Multiple physical devices | ⚠️ NOT VERIFIED | One device available; selection logic unit-tested |
 | Desktop Linux with real device | ⚠️ NOT VERIFIED | Environment detection/tool discovery unit-tested only |
 | `pip install .` | ⚠️ NOT VERIFIED | No pip/ensurepip in this environment; `pyproject.toml` provided |
-| GitHub Actions workflow | ⏳ QUEUED | Workflow triggered on push to `Roman-AI-Labs/PRootADB` `main`; first run was queued at final check, not yet confirmed green |
+| GitHub Actions workflow | ✅ PASSED | `tests` workflow run `51836317752` on commit `47a17c5`: all 4 jobs passed (Python 3.10, 3.11, 3.12, 3.13) |
 
 ---
 
@@ -201,12 +205,12 @@ Covered in `test_installer_script` (8 tests, all passed): clean install in a san
 
 ## Remaining tasks
 
-1. **Confirm the GitHub Actions workflow passes** — the repository is published at `https://github.com/Roman-AI-Labs/PRootADB` (initial push commit `0611ec0`, then a docs update commit); the `tests` workflow was queued at final check and needs confirmation on GitHub-hosted runners (Python 3.10–3.13; the first run's Python 3.9 job failed in actions/setup-python while provisioning 3.9, so the supported floor was raised to 3.10+).
-2. **Real Gradle build validation** on a sample Android project with a real Gradle wrapper/AGP (debug and signed release variants) inside PRoot.
-3. **mDNS validation** on an ADB build that supports mDNS (e.g., a Linux/desktop platform-tools ADB or newer Termux package) for automatic port-change recovery.
-4. **Architecture B live test** with an ADB server started in Termux and `ADB_SERVER_SOCKET=tcp:127.0.0.1:5037` inside the guest.
-5. **Multi-device real test** and **desktop Linux real-device test** when hardware is available.
-6. **OpenCode live session test** on a separate Android project using `prootadb agent init` end-to-end.
+1. **Real Gradle build validation** on a sample Android project with a real Gradle wrapper/AGP (debug and signed release variants) inside PRoot.
+2. **mDNS validation** on an ADB build that supports mDNS (e.g., a Linux/desktop platform-tools ADB or newer Termux package) for automatic port-change recovery.
+3. **Architecture B live test** with an ADB server started in Termux and `ADB_SERVER_SOCKET=tcp:127.0.0.1:5037` inside the guest.
+4. **Multi-device real test** and **desktop Linux real-device test** when hardware is available.
+5. **OpenCode live session test** on a separate Android project using `prootadb agent init` end-to-end.
+6. **Repeat the real-device suite on the final commit** when the test phone's Wireless debugging is stable again (the final parser change was verified on CI with build-tools 37.0.0; real-device install/launch/logs/restart/uninstall were verified earlier in the session).
 7. Optional future features: split APK install (`install-multiple`), `--activity` autocomplete from APK inspection, `logs --buffer` selection, release signing helper.
 
 ---
@@ -215,5 +219,6 @@ Covered in `test_installer_script` (8 tests, all passed): clean install in a san
 
 `/root/opencode/prootadb` (repository root).
 
-- GitHub: `https://github.com/Roman-AI-Labs/PRootADB` (branch `main`)
+- GitHub: `https://github.com/Roman-AI-Labs/PRootADB` (branch `main`; CI passing on commit `47a17c5`; final docs commit follows)
+- The remote's initial placeholder `LICENSE` (Copyright (c) 2026 Daniel Harding) was replaced with the Roman-AI-Labs branding per the project owner's instruction; the remote's initial commit is preserved as the parent of the project commit.
 - Installed launcher: `/usr/local/bin/prootadb`; installed package: `/root/.local/share/prootadb` (installed with `scripts/install.sh`)

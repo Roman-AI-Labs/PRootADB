@@ -89,13 +89,14 @@ PRootADB 1.0.0 was built and tested on a real Android device. Nothing below is c
 - **`pip install .` packaging.** `pyproject.toml` is provided, but the Ubuntu Python here has no `pip`/`ensurepip`; installation was verified with `scripts/install.sh` and `python3 -m prootadb`.
 - **Windows / macOS.** Not supported (Termux/PRoot/Linux only).
 - **Release-variant signing.** `deploy --variant release` task selection and unsigned-APK rejection are unit-tested; no signed release build was produced.
-- **GitHub Actions CI.** A workflow (`.github/workflows/tests.yml`) is included and was triggered by the initial push to `main`; its first run was still queued when this document was finalized, so a green CI run is not yet confirmed.
+- **GitHub Actions CI.** The `.github/workflows/tests.yml` workflow passes on GitHub Actions for Python 3.10, 3.11, 3.12, and 3.13 (run `51836317752` on commit `47a17c5`). The first CI run exposed two real portability issues that were fixed: Python 3.9 could not be provisioned by `actions/setup-python` on the runner (supported floor is now Python 3.10+), and build-tools 37.0.0's `apksigner` prints signers as `V3.0 Signer: …` instead of `Signer #1 …` (the parser now supports both formats).
 
 **Automated test results in this environment**
 
-- Default suite: `python3 -m unittest discover -s tests -v` → **294 tests run: 291 passed, 3 skipped** (the 3 skipped are the opt-in real-device tests).
-- Real-device suite: `PROOTADB_REAL_DEVICE=1 PROOTADB_REAL_APK=tests/fixtures/sample.apk python3 -m unittest tests.test_real_device -v` → **3 passed**.
+- Default suite: `python3 -m unittest discover -s tests -v` → **296 tests run: 293 passed, 3 skipped** (the 3 skipped are the opt-in real-device tests).
+- Real-device suite: `PROOTADB_REAL_DEVICE=1 PROOTADB_REAL_APK=tests/fixtures/sample.apk python3 -m unittest tests.test_real_device -v` → **3 passed** on the Samsung SM-S901W. (After the final `apksigner` parser fix, the phone's Wireless debugging began rotating ports and dropping offline immediately after connect, so the suite was not re-run on hardware; the parser fix was verified on CI against build-tools 37.0.0.)
 - Installer script sandbox tests (install, verify, upgrade, uninstall, purge, refusal to overwrite unrelated files): **8 passed**.
+- GitHub Actions CI: **passing** for Python 3.10, 3.11, 3.12, 3.13 (run `51836317752`).
 
 ---
 
@@ -403,7 +404,7 @@ prootadb inspect app.apk --json
 
 Reports: package name, version name, version code, minimum SDK, target SDK, application label, launchable activity, signing certificate information, and which tool produced the metadata.
 
-- Metadata sources, in order: `aapt2 dump badging`, `aapt dump badging`, then `apkanalyzer` (Java) as a PRoot-friendly fallback. Signing information comes from `apksigner verify --print-certs --verbose` (DN, SHA-256/SHA-1/MD5 certificate digests, key algorithm/size, v1/v2/v3/v3.1/v4 schemes, verification result).
+- Metadata sources, in order: `aapt2 dump badging`, `aapt dump badging`, then `apkanalyzer` (Java) as a PRoot-friendly fallback. Signing information comes from `apksigner verify --print-certs --verbose` (DN, SHA-256/SHA-1/MD5 certificate digests, key algorithm/size, v1/v2/v3/v3.1/v3.2/v4 schemes, verification result). Both older `Signer #N …` and build-tools 37+ `V3.x Signer: …` output formats are parsed; Java warnings are kept in `signing.warnings` separate from `signing.errors`.
 - On PRoot, Android-linked `aapt2`/`aapt` binaries from the SDK are probed, rejected with a clear reason if they cannot execute, and a working Termux `aapt2` wrapper or `apkanalyzer` is used instead.
 - Nothing is fabricated: unavailable values are `null`; missing `apksigner` yields `signing.available: false` and `missing_dependencies: ["apksigner"]`; if no metadata tool at all is available the command fails with `MISSING_DEPENDENCY` listing what to install.
 
@@ -729,7 +730,7 @@ Test modules:
 | `test_devices.py` | `adb devices -l` parsing, transport detection, selection rules, server retry |
 | `test_config.py` | Defaults, round-trip, private permissions, corruption, validation, secret stripping, symlink refusal, device bookkeeping, reset/backup, CLI config commands |
 | `test_install.py` | APK path validation (spaces, invalid ZIP, missing manifest), install flags, failure parsing, timeouts, `pm path` verification, ambiguous/unauthorized devices, uninstall, launch runtime verification, stop/restart, packages, info, logs (PID, crash buffer, fallback, follow) |
-| `test_inspect.py` | aapt2/apksigner parsers, real fixture with real tools, apkanalyzer fallback, missing tools, CLI JSON |
+| `test_inspect.py` | aapt2/apksigner parsers (old and build-tools 37+ signer formats), real fixture with real tools, apkanalyzer fallback, missing tools, CLI JSON |
 | `test_diagnostics.py` | Doctor structure, missing ADB, unauthorized/offline devices, server recovery, mDNS, Architecture A/B, non-loopback socket rejection, optional tool warnings, corrupt config, human renderer, CLI JSON |
 | `test_agent.py` | AGENTS.md init/status/remove, preservation, idempotency, refresh, malformed markers, symlink refusal, path resolution, permissions, CLI JSON, required template/root instructions |
 | `test_security.py` | No `shell=True`/`os.system`/`eval`, pairing code never in config/logs/output (success and echoed-error paths), loopback socket validation, injection string rejection, argument-array execution, symlink refusal, Gradle confirmation gate |
@@ -741,8 +742,9 @@ Test fixture: `tests/fixtures/sample.apk` is a tiny real debug APK (`com.example
 
 **Recorded results for this release (see `DEVELOPMENT_PROGRESS.md` for details):**
 
-- `python3 -m unittest discover -s tests -v` → 294 tests, 291 passed, 3 skipped (real-device tests).
+- `python3 -m unittest discover -s tests -v` → 296 tests, 293 passed, 3 skipped (real-device tests).
 - Real-device run with `PROOTADB_REAL_DEVICE=1` → 3 passed on Samsung SM-S901W (Android 16) over Wireless debugging.
+- GitHub Actions CI (`tests` workflow) → 4/4 jobs passed on Python 3.10–3.13.
 
 ---
 
