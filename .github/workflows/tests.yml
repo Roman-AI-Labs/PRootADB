@@ -5,6 +5,9 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: write
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -18,48 +21,36 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - name: Runner diagnostics
-        continue-on-error: true
         run: |
           python --version
           echo "ANDROID_HOME=$ANDROID_HOME ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
           command -v adb || true
           ls -la /usr/bin/adb /usr/local/bin/adb /usr/lib/android-sdk /opt/android-sdk 2>&1 || true
-      - name: test_agent
+      - name: Run unit tests
+        id: tests
         continue-on-error: true
-        run: python -m unittest tests.test_agent -v
-      - name: test_cli
-        continue-on-error: true
-        run: python -m unittest tests.test_cli -v
-      - name: test_config
-        continue-on-error: true
-        run: python -m unittest tests.test_config -v
-      - name: test_connection
-        continue-on-error: true
-        run: python -m unittest tests.test_connection -v
-      - name: test_deploy
-        continue-on-error: true
-        run: python -m unittest tests.test_deploy -v
-      - name: test_devices
-        continue-on-error: true
-        run: python -m unittest tests.test_devices -v
-      - name: test_diagnostics
-        continue-on-error: true
-        run: python -m unittest tests.test_diagnostics -v
-      - name: test_environment
-        continue-on-error: true
-        run: python -m unittest tests.test_environment -v
-      - name: test_inspect
-        continue-on-error: true
-        run: python -m unittest tests.test_inspect -v
-      - name: test_install
-        continue-on-error: true
-        run: python -m unittest tests.test_install -v
-      - name: test_installer_script
-        continue-on-error: true
-        run: python -m unittest tests.test_installer_script -v
-      - name: test_pairing
-        continue-on-error: true
-        run: python -m unittest tests.test_pairing -v
-      - name: test_security
-        continue-on-error: true
-        run: python -m unittest tests.test_security -v
+        run: |
+          python -m unittest discover -s tests -v > /tmp/test.log 2>&1
+          rc=$?
+          cat /tmp/test.log
+          exit $rc
+      - name: Publish failure log
+        if: steps.tests.outcome == 'failure' && matrix.python-version == '3.12'
+        run: |
+          set -e
+          cd "$(mktemp -d)"
+          git init -q -b ci-logs
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cp /tmp/test.log ci-failure.log
+          git add ci-failure.log
+          git commit -q -m "CI failure log ${GITHUB_SHA}"
+          git push -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/ci-logs
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Compile package
+        run: python -m compileall -q prootadb
+      - name: Smoke test CLI
+        run: |
+          python -m prootadb --version
+          python -m prootadb --help > /dev/null
