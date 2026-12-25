@@ -627,7 +627,7 @@ Every command supports `--json`. The contract is stable across commands:
 | `packages` | `device`, `packages[]`, `count`, `filter{third_party_only,substring}` |
 | `info` | `package`, `device`, `version_name`, `version_code`, `min_sdk`, `target_sdk`, `first_install_time`, `last_update_time`, `installer`, `code_path`, `data_dir`, `enabled`, `granted_permissions[]` |
 | `logs` | `device`, `package`, `pid`, `filter` (`pid`/`package_text`/`none`), `buffers[]`, `follow`, `level`, `tag`, `line_count`, `lines[]`, `text` (clear: `cleared`, `message`) |
-| `inspect` | `apk{path,file_size,package_name,version_name,version_code,min_sdk,target_sdk,application_label,launchable_activity,signing{available,verified,schemes,signers[],errors,reason?,tool?},metadata_tool,missing_dependencies[],warnings[]}` |
+| `inspect` | `apk{path,file_size,package_name,version_name,version_code,min_sdk,target_sdk,application_label,launchable_activity,signing{available,verified,schemes,signers[],errors[],warnings[],reason?,tool?},metadata_tool,missing_dependencies[],warnings[]}` |
 | `deploy` | `project{dir,module,variant,task,wrapper,settings_file}`, `device`, `build{success,task,exit_code,timed_out,duration_seconds,apk,log_file,output_tail?}`, `apk{package_name,version_name,version_code,min_sdk,target_sdk,application_label,launchable_activity,signing_verified}`, `install{...}`, `launch{...}` or `null`, `stages{build,install,launch}`, `message` |
 | `agent.*` | `path`, `created`, `updated`, `changed`, `preserved_existing`, `integrated`, `up_to_date`, `exists`, `has_other_content`, `malformed`, `removed`, `file_deleted`, `message` |
 | `config.*` | `path`, `config`, `key`, `value`, `removed[]`, `remaining[]`, `backup`, `message` |

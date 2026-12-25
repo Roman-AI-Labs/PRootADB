@@ -86,6 +86,47 @@ class ParserTests(unittest.TestCase):
         self.assertEqual(signer["key_algorithm"], "RSA")
         self.assertEqual(signer["key_size"], 2048)
 
+    def test_parse_apksigner_new_v3_signer_format(self):
+        output = """Verifies
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.2 scheme (APK Signature Scheme v3.2): false
+Number of signers: 1
+V3.0 Signer: certificate DN: C=US, O=Android, CN=Android Debug
+V3.0 Signer: certificate SHA-256 digest: aabbccdd
+V3.0 Signer: certificate SHA-1 digest: 11223344
+V3.0 Signer: certificate MD5 digest: 55667788
+V3.0 Signer: key algorithm: RSA
+V3.0 Signer: key size (bits): 2048
+WARNING: A restricted method in java.lang.System has been called
+ERROR: example error
+"""
+        parsed = parse_apksigner_output(output)
+        self.assertTrue(parsed["verified"])
+        self.assertEqual(parsed["schemes"]["v3.2"], False)
+        self.assertEqual(len(parsed["signers"]), 1)
+        signer = parsed["signers"][0]
+        self.assertEqual(signer["dn"], "C=US, O=Android, CN=Android Debug")
+        self.assertEqual(signer["sha256"], "aabbccdd")
+        self.assertEqual(signer["sha1"], "11223344")
+        self.assertEqual(signer["md5"], "55667788")
+        self.assertEqual(signer["key_algorithm"], "RSA")
+        self.assertEqual(signer["key_size"], 2048)
+        self.assertEqual(parsed["warnings"], ["WARNING: A restricted method in java.lang.System has been called"])
+        self.assertEqual(parsed["errors"], ["ERROR: example error"])
+
+    def test_parse_apksigner_new_format_multiple_signers(self):
+        output = """Verifies
+Number of signers: 2
+V3.0 Signer: certificate DN: CN=First
+V3.0 Signer: certificate SHA-256 digest: 1111
+V3.0 Signer: certificate DN: CN=Second
+V3.0 Signer: certificate SHA-256 digest: 2222
+"""
+        parsed = parse_apksigner_output(output)
+        self.assertEqual([s["dn"] for s in parsed["signers"]], ["CN=First", "CN=Second"])
+        self.assertEqual([s["sha256"] for s in parsed["signers"]], ["1111", "2222"])
+
     def test_parse_apksigner_does_not_verify(self):
         parsed = parse_apksigner_output("DOES NOT VERIFY\nERROR: JAR signer CERT.RSA: JAR signature META-INF/CERT.SF indicates the APK is signed using APK Signature Scheme v2 but no signature was found\n")
         self.assertFalse(parsed["verified"])

@@ -74,12 +74,36 @@ def parse_aapt_badging(text: str) -> Dict[str, Any]:
     return result
 
 
+def _apply_signer_field(entry: Dict[str, Any], rest: str) -> None:
+    if rest.startswith("certificate DN:"):
+        entry["dn"] = rest[len("certificate DN:") :].strip()
+    elif rest.startswith("certificate SHA-256 digest:"):
+        entry["sha256"] = rest[len("certificate SHA-256 digest:") :].strip().lower()
+    elif rest.startswith("certificate SHA-1 digest:"):
+        entry["sha1"] = rest[len("certificate SHA-1 digest:") :].strip().lower()
+    elif rest.startswith("certificate MD5 digest:"):
+        entry["md5"] = rest[len("certificate MD5 digest:") :].strip().lower()
+    elif rest.startswith("key algorithm:"):
+        entry["key_algorithm"] = rest[len("key algorithm:") :].strip()
+    elif rest.startswith("key size (bits):"):
+        entry["key_size"] = _to_int(rest[len("key size (bits):") :])
+    elif rest.startswith("public key SHA-256 digest:"):
+        entry["public_key_sha256"] = rest[len("public key SHA-256 digest:") :].strip().lower()
+
+
 def parse_apksigner_output(text: str) -> Dict[str, Any]:
-    """Parse ``apksigner verify --print-certs --verbose`` output."""
+    """Parse ``apksigner verify --print-certs --verbose`` output.
+
+    Supports both output formats:
+      * older build-tools: ``Signer #1 certificate DN: ...``
+      * newer build-tools (37+): ``V3.0 Signer: certificate DN: ...``
+    """
     verified: Optional[bool] = None
     schemes: Dict[str, bool] = {}
     signers: Dict[int, Dict[str, Any]] = {}
     errors: List[str] = []
+    warnings: List[str] = []
+    current_new_index = 0
     for raw_line in text.splitlines():
         line = raw_line.strip()
         if not line:
@@ -101,26 +125,29 @@ def parse_apksigner_output(text: str) -> Dict[str, Any]:
         if signer_match:
             index = int(signer_match.group(1))
             entry = signers.setdefault(index, {"index": index})
-            rest = signer_match.group(2)
-            if rest.startswith("certificate DN:"):
-                entry["dn"] = rest[len("certificate DN:") :].strip()
-            elif rest.startswith("certificate SHA-256 digest:"):
-                entry["sha256"] = rest[len("certificate SHA-256 digest:") :].strip().lower()
-            elif rest.startswith("certificate SHA-1 digest:"):
-                entry["sha1"] = rest[len("certificate SHA-1 digest:") :].strip().lower()
-            elif rest.startswith("certificate MD5 digest:"):
-                entry["md5"] = rest[len("certificate MD5 digest:") :].strip().lower()
-            elif rest.startswith("key algorithm:"):
-                entry["key_algorithm"] = rest[len("key algorithm:") :].strip()
-            elif rest.startswith("key size (bits):"):
-                entry["key_size"] = _to_int(rest[len("key size (bits):") :])
-            elif rest.startswith("public key SHA-256 digest:"):
-                entry["public_key_sha256"] = rest[len("public key SHA-256 digest:") :].strip().lower()
+            _apply_signer_field(entry, signer_match.group(2))
+            current_new_index = max(current_new_index, index)
             continue
-        if line.startswith(("ERROR", "Error", "WARNING", "Warning")):
+        new_signer_match = re.match(r"^V[\d.]+ Signer(?:\s*#(\d+))?:\s*(.*)$", line)
+        if new_signer_match:
+            rest = new_signer_match.group(2)
+            explicit_index = new_signer_match.group(1)
+            if explicit_index:
+                index = int(explicit_index)
+            else:
+                existing = signers.get(current_new_index, {})
+                if current_new_index == 0 or (rest.startswith("certificate DN:") and existing.get("dn")):
+                    current_new_index += 1
+                index = current_new_index
+            entry = signers.setdefault(index, {"index": index})
+            _apply_signer_field(entry, rest)
+            continue
+        if line.startswith(("ERROR", "Error")):
             errors.append(line)
+        elif line.startswith(("WARNING", "Warning")):
+            warnings.append(line)
     ordered_signers = [signers[key] for key in sorted(signers)]
-    return {"verified": verified, "schemes": schemes, "signers": ordered_signers, "errors": errors}
+    return {"verified": verified, "schemes": schemes, "signers": ordered_signers, "errors": errors, "warnings": warnings}
 
 
 def _run_tool(cmd: List[str], timeout: float = 60.0) -> Tuple[int, str, bool]:
@@ -302,6 +329,7 @@ def inspect_apk(apk_path: str, toolchain: Optional[Toolchain] = None, timeout: f
             "schemes": {},
             "signers": [],
             "errors": [],
+            "warnings": [],
             "reason": "apksigner not found or not runnable",
         }
     else:
@@ -317,6 +345,7 @@ def inspect_apk(apk_path: str, toolchain: Optional[Toolchain] = None, timeout: f
                 "schemes": {},
                 "signers": [],
                 "errors": [f"apksigner timed out after {timeout:g}s"],
+                "warnings": [],
                 "tool": signer_tool.path,
             }
             warnings.append(f"apksigner timed out after {timeout:g}s.")
@@ -327,6 +356,7 @@ def inspect_apk(apk_path: str, toolchain: Optional[Toolchain] = None, timeout: f
                 "schemes": {},
                 "signers": [],
                 "errors": [line for line in output.splitlines() if line.strip()][:10],
+                "warnings": [],
                 "tool": signer_tool.path,
             }
             warnings.append("apksigner did not return a recognizable verification result.")
@@ -337,6 +367,7 @@ def inspect_apk(apk_path: str, toolchain: Optional[Toolchain] = None, timeout: f
                 "schemes": parsed_signing["schemes"],
                 "signers": parsed_signing["signers"],
                 "errors": parsed_signing["errors"],
+                "warnings": parsed_signing["warnings"],
                 "tool": signer_tool.path,
             }
             if not parsed_signing["verified"]:
