@@ -1,0 +1,56 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "prootadb"
+version = "1.0.0"
+description = "PRootADB — Android wireless debugging bridge for Termux, PRoot, and OpenCode. Created by Roman-AI-Labs."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "Roman-AI-Labs" }]
+keywords = [
+    "android",
+    "adb",
+    "wireless-debugging",
+    "termux",
+    "proot",
+    "proot-distro",
+    "opencode",
+    "ai-agents",
+    "apk",
+    "debugging",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: Android",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Software Development :: Build Tools",
+    "Topic :: Software Development :: Debuggers",
+    "Topic :: Utilities",
+]
+dependencies = []
+
+[project.optional-dependencies]
+dev = []
+
+[project.scripts]
+prootadb = "prootadb.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/Roman-AI-Labs/PRootADB"
+Repository = "https://github.com/Roman-AI-Labs/PRootADB"
+Issues = "https://github.com/Roman-AI-Labs/PRootADB/issues"
+Changelog = "https://github.com/Roman-AI-Labs/PRootADB/releases"
+
+[tool.setuptools.packages.find]
+include = ["prootadb*"]
+
+[tool.setuptools.package-data]
+prootadb = ["templates/*.md"]
