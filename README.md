@@ -104,9 +104,9 @@ PRootADB 1.0.0 was built and tested on a real Android device. Nothing below is c
 - **Wireless debugging pairing** (`prootadb pair`) requires **Android 11 (API 30) or newer**, where Android introduced Wireless debugging and pairing codes. PRootADB uses Android's official pairing flow and cannot pair older devices that lack it.
 - **Connect / install / launch / logs / inspect** work with any Android device exposing wireless ADB, in practice **Android 8.0+**. `logcat --pid` is used when available and falls back to client-side package filtering on older logcat builds. `launch` uses `cmd package resolve-activity` (Android 7+) and `am start -W`.
 - **Primary environment:** ARM64 Android phone with Termux and an Ubuntu/Debian PRoot guest. Tested on aarch64 Android 16 with Ubuntu 24.04 PRoot.
-- **Secondary environment:** standard Linux (x86_64 or arm64) with Python 3.9+ and ADB. Unit-tested; not verified on a physical desktop Linux host in this release.
+- **Secondary environment:** standard Linux (x86_64 or arm64) with Python 3.10+ and ADB. Unit-tested; not verified on a physical desktop Linux host in this release.
 - **No root required.** No systemd required. USB debugging not required. Android SDK is optional for pairing/connect/install/launch/logs and required for `inspect` metadata and `deploy`.
-- **Python 3.9+**, standard library only. No third-party Python packages.
+- **Python 3.10+**, standard library only. No third-party Python packages.
 
 ---
 
@@ -147,7 +147,7 @@ cd PRootADB
 
 The installer:
 
-- Detects Termux, PRoot, Ubuntu/Debian, architecture, Python 3.9+, and compatible ADB installations.
+- Detects Termux, PRoot, Ubuntu/Debian, architecture, Python 3.10+, and compatible ADB installations.
 - Requires **no third-party Python packages** and **no root privileges**.
 - Installs the package into `~/.local/share/prootadb` (override with `PROOTADB_INSTALL_DIR`).
 - Creates a `prootadb` launcher on `PATH`:
@@ -695,7 +695,7 @@ On failure of multi-stage commands (`deploy`), `error.details` carries completed
 - **`logs --follow` requires a human terminal.** It is intentionally rejected with `--json`.
 - **Same-device testing.** Real-device validation connected the phone to its own Wireless debugging port (real TLS pairing and authorization); phone↔laptop wireless pairing was not separately tested.
 - **Android < 11 cannot use wireless pairing codes** (Android platform limitation). Older devices can still use `prootadb connect` if wireless ADB is enabled by other means.
-- **Python 3.9+ required**; Ubuntu 24.04's Python 3.12 is tested. Older Python versions are not supported.
+- **Python 3.10+ required**; Ubuntu 24.04's Python 3.12 is tested. Older Python versions are not supported.
 - **Linux/Android only.** No Windows or macOS support.
 - **Log redaction scope.** Registered secrets (pairing codes) are redacted from PRootADB logs and command echoes; ADB's own server log (`/tmp/adb.*.log`) is outside PRootADB's control, though modern ADB does not log pairing codes there.
 

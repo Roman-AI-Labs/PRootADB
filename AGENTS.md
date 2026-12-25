@@ -49,7 +49,7 @@ From a clone of this repository:
 
 The installer:
 
-- detects Termux, PRoot, Ubuntu/Debian, Python (3.9+), and compatible ADB installations;
+- detects Termux, PRoot, Ubuntu/Debian, Python (3.10+), and compatible ADB installations;
 - requires **no third-party Python packages** and no root privileges;
 - installs the package under `~/.local/share/prootadb` (or `PROOTADB_INSTALL_DIR`) and a launcher on `PATH` (`~/.local/bin`, or `/usr/local/bin` when it is writable and on `PATH`);
 - never overwrites unrelated files or existing configuration;

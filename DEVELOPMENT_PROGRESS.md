@@ -195,13 +195,13 @@ Covered in `test_installer_script` (8 tests, all passed): clean install in a san
 - Same-device self-connection over the phone's Wi-Fi IP was used for real-device tests (real TLS pairing/authorization, but not a phone↔laptop link).
 - `--follow` is interactive-only; JSON log access is bounded snapshots.
 - ADB server's own log file (`/tmp/adb.*.log`) is outside PRootADB's redaction scope.
-- No Windows/macOS support; Python 3.9+ required.
+- No Windows/macOS support; Python 3.10+ required.
 
 ---
 
 ## Remaining tasks
 
-1. **Confirm the GitHub Actions workflow passes** — the repository is published at `https://github.com/Roman-AI-Labs/PRootADB` (initial push commit `0611ec0`, then a docs update commit); the `tests` workflow was queued at final check and needs confirmation on GitHub-hosted runners (Python 3.9–3.13).
+1. **Confirm the GitHub Actions workflow passes** — the repository is published at `https://github.com/Roman-AI-Labs/PRootADB` (initial push commit `0611ec0`, then a docs update commit); the `tests` workflow was queued at final check and needs confirmation on GitHub-hosted runners (Python 3.10–3.13; the first run's Python 3.9 job failed in actions/setup-python while provisioning 3.9, so the supported floor was raised to 3.10+).
 2. **Real Gradle build validation** on a sample Android project with a real Gradle wrapper/AGP (debug and signed release variants) inside PRoot.
 3. **mDNS validation** on an ADB build that supports mDNS (e.g., a Linux/desktop platform-tools ADB or newer Termux package) for automatic port-change recovery.
 4. **Architecture B live test** with an ADB server started in Termux and `ADB_SERVER_SOCKET=tcp:127.0.0.1:5037` inside the guest.

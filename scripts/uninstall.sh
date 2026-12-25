@@ -58,14 +58,23 @@ fi
 # ---------------------------------------------------------------------------
 # Locate the launcher without ever deleting a file PRootADB does not own.
 # ---------------------------------------------------------------------------
-LAUNCHER="${MANIFEST_LAUNCHER:-}"
+LAUNCHER="${PROOTADB_LAUNCHER:-${MANIFEST_LAUNCHER:-}}"
 if [ -z "$LAUNCHER" ]; then
-  for candidate in "$HOME/.local/bin/prootadb" "/usr/local/bin/prootadb"; do
+  if [ -n "${PROOTADB_BIN_DIR:-}" ]; then
+    # Explicit bin directory: only look there (keeps sandboxed installs isolated).
+    candidate="$PROOTADB_BIN_DIR/prootadb"
     if [ -f "$candidate" ] && grep -Fq "$MARKER" "$candidate" 2>/dev/null; then
       LAUNCHER="$candidate"
-      break
     fi
-  done
+  elif [ -z "${PROOTADB_INSTALL_DIR:-}" ]; then
+    # Default locations only when no custom install directory was requested.
+    for candidate in "$HOME/.local/bin/prootadb" "/usr/local/bin/prootadb"; do
+      if [ -f "$candidate" ] && grep -Fq "$MARKER" "$candidate" 2>/dev/null; then
+        LAUNCHER="$candidate"
+        break
+      fi
+    done
+  fi
 fi
 
 removed_any=0

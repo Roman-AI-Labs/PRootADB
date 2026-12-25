@@ -7,7 +7,7 @@ name = "prootadb"
 version = "1.0.0"
 description = "PRootADB — Android wireless debugging bridge for Termux, PRoot, and OpenCode. Created by Roman-AI-Labs."
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 license = { text = "MIT" }
 authors = [{ name = "Roman-AI-Labs" }]
 keywords = [

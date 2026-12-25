@@ -54,10 +54,10 @@ if [ -z "$PYTHON_BIN" ]; then
   done
 fi
 if [ -z "$PYTHON_BIN" ] || [ ! -x "$PYTHON_BIN" ]; then
-  fail "Python 3.9+ is required but was not found. Install it first: Termux: pkg install python | Ubuntu/Debian: sudo apt install python3"
+  fail "Python 3.10+ is required but was not found. Install it first: Termux: pkg install python | Ubuntu/Debian: sudo apt install python3"
 fi
-if ! "$PYTHON_BIN" -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 9) else 1)'; then
-  fail "Python 3.9+ is required; found $("$PYTHON_BIN" --version 2>&1)"
+if ! "$PYTHON_BIN" -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 10) else 1)'; then
+  fail "Python 3.10+ is required; found $("$PYTHON_BIN" --version 2>&1)"
 fi
 if ! "$PYTHON_BIN" -c 'import json, argparse, subprocess, zipfile, dataclasses, shlex, tempfile, getpass' 2>/dev/null; then
   fail "The Python standard library appears incomplete (json/argparse/zipfile missing). Reinstall Python."
