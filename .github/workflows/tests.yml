@@ -34,6 +34,26 @@ jobs:
           rc=$?
           cat /tmp/test.log
           exit $rc
+      - name: APK signing diagnostic
+        if: always() && matrix.python-version == '3.12'
+        run: |
+          python - <<'PY' > /tmp/apksigner-diag.log 2>&1
+          import json, subprocess
+          from prootadb.toolchain import discover_toolchain
+          from prootadb.inspector import inspect_apk
+          tc = discover_toolchain()
+          t = tc.get("apksigner")
+          print("sdk:", tc.sdk_root)
+          print("apksigner:", t.to_dict() if t else None)
+          print("rejected:", [r.to_dict() for r in tc.rejected("apksigner")])
+          if t:
+              p = subprocess.run([t.path, "verify", "--print-certs", "--verbose", "tests/fixtures/sample.apk"], capture_output=True, text=True)
+              print("rc", p.returncode)
+              print("STDOUT:\n" + p.stdout)
+              print("STDERR:\n" + p.stderr)
+          print(json.dumps(inspect_apk("tests/fixtures/sample.apk", toolchain=tc), indent=2))
+          PY
+          cat /tmp/apksigner-diag.log
       - name: Publish failure log
         if: steps.tests.outcome == 'failure' && matrix.python-version == '3.12'
         run: |
@@ -43,7 +63,8 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           cp /tmp/test.log ci-failure.log
-          git add ci-failure.log
+          cp /tmp/apksigner-diag.log apksigner-diag.log
+          git add ci-failure.log apksigner-diag.log
           git commit -q -m "CI failure log ${GITHUB_SHA}"
           git push -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/ci-logs
         env:
