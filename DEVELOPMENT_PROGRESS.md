@@ -182,7 +182,7 @@ Covered in `test_installer_script` (8 tests, all passed): clean install in a san
 | Multiple physical devices | ⚠️ NOT VERIFIED | One device available; selection logic unit-tested |
 | Desktop Linux with real device | ⚠️ NOT VERIFIED | Environment detection/tool discovery unit-tested only |
 | `pip install .` | ⚠️ NOT VERIFIED | No pip/ensurepip in this environment; `pyproject.toml` provided |
-| GitHub Actions workflow | ⚠️ NOT RUN | Workflow added; repository not yet pushed at time of writing |
+| GitHub Actions workflow | ⏳ QUEUED | Workflow triggered on push to `Roman-AI-Labs/PRootADB` `main`; first run was queued at final check, not yet confirmed green |
 
 ---
 
@@ -201,7 +201,7 @@ Covered in `test_installer_script` (8 tests, all passed): clean install in a san
 
 ## Remaining tasks
 
-1. **Publish repository to GitHub** (`Roman-AI-Labs/PRootADB`) once credentials/remote are available; push `main`, confirm the Actions workflow passes on GitHub-hosted runners.
+1. **Confirm the GitHub Actions workflow passes** — the repository is published at `https://github.com/Roman-AI-Labs/PRootADB` (initial push commit `0611ec0`, then a docs update commit); the `tests` workflow was queued at final check and needs confirmation on GitHub-hosted runners (Python 3.9–3.13).
 2. **Real Gradle build validation** on a sample Android project with a real Gradle wrapper/AGP (debug and signed release variants) inside PRoot.
 3. **mDNS validation** on an ADB build that supports mDNS (e.g., a Linux/desktop platform-tools ADB or newer Termux package) for automatic port-change recovery.
 4. **Architecture B live test** with an ADB server started in Termux and `ADB_SERVER_SOCKET=tcp:127.0.0.1:5037` inside the guest.
@@ -213,4 +213,7 @@ Covered in `test_installer_script` (8 tests, all passed): clean install in a san
 
 ## Project location
 
-`/root/opencode/prootadb` (repository root). Installed launcher location is reported by `scripts/install.sh` (this environment: `/usr/local/bin/prootadb`, package in `/root/.local/share/prootadb`).
+`/root/opencode/prootadb` (repository root).
+
+- GitHub: `https://github.com/Roman-AI-Labs/PRootADB` (branch `main`)
+- Installed launcher: `/usr/local/bin/prootadb`; installed package: `/root/.local/share/prootadb` (installed with `scripts/install.sh`)

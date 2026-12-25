@@ -89,7 +89,7 @@ PRootADB 1.0.0 was built and tested on a real Android device. Nothing below is c
 - **`pip install .` packaging.** `pyproject.toml` is provided, but the Ubuntu Python here has no `pip`/`ensurepip`; installation was verified with `scripts/install.sh` and `python3 -m prootadb`.
 - **Windows / macOS.** Not supported (Termux/PRoot/Linux only).
 - **Release-variant signing.** `deploy --variant release` task selection and unsigned-APK rejection are unit-tested; no signed release build was produced.
-- **GitHub Actions CI.** A workflow is included but has not run on GitHub yet.
+- **GitHub Actions CI.** A workflow (`.github/workflows/tests.yml`) is included and was triggered by the initial push to `main`; its first run was still queued when this document was finalized, so a green CI run is not yet confirmed.
 
 **Automated test results in this environment**
 
