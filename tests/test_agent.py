@@ -45,8 +45,12 @@ class AgentTemplateTests(unittest.TestCase):
             "prootadb deploy --yes --json",
             "prootadb logs --package",
             "prootadb agent init",
+            "sdk.inspect_available",
+            "verified_runtime",
+            "Never use `--follow` together with `--json`",
         ):
             self.assertIn(needle, template, msg=needle)
+        self.assertNotIn("tools.inspect_available", template)
 
     def test_template_file_exists_in_package(self):
         self.assertTrue(TEMPLATE_PATH.is_file())

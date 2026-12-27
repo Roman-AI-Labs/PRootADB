@@ -87,7 +87,7 @@ After `prootadb agent remove`, the file returns to its original content.
 The managed section (source: [`prootadb/templates/agents_section.md`](../prootadb/templates/agents_section.md)) covers:
 
 - **Available commands** — `doctor`, `pair`, `connect`, `disconnect`, `reconnect`, `devices`, `deploy`, `install`, `launch`, `stop`, `restart`, `packages`, `info`, `logs`, `inspect`, `status`, `agent` — all with `--json`.
-- **Environment check** — always start with `prootadb doctor --json`; understand `status`, `adb.found`, `mdns.supported`, `tools.inspect_available`, `recommendations`.
+- **Environment check** — always start with `prootadb doctor --json`; understand `status`, `adb.found`, `architecture.mode`, `devices`, `saved_devices`, `sdk.inspect_available`, `recommendations`.
 - **Device selection rules** — never guess; `MULTIPLE_DEVICES` means ask the user for a serial; pairing port ≠ connection port; `DEVICE_UNAUTHORIZED` means ask the user to accept the RSA prompt; `CONNECTION_FAILED` means stop retrying and ask the user to check Wireless debugging and the current port.
 - **Build and deployment workflow** — `prootadb deploy --yes --json`; `--yes` only when the user authorized building the project; stages (`build`, `install`, `launch`) are independent.
 - **Debugging workflow** — install → launch (runtime verified) → bounded logs → diagnose → edit → rebuild → retest; never claim an app works because it installed.
